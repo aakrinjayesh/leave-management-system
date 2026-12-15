@@ -1,41 +1,35 @@
+const { Resend } = require("resend");
 const env = require("../config/env");
 
-const sendViaForcehead = async ({ to, subject, html }) => {
-  console.log("Sending email through Forcehead:", {
-    to,
+// Sent over Resend's HTTPS API (port 443) rather than SMTP, because Render's
+// free tier blocks outbound SMTP ports. Created only when a key is set, so
+// local dev still runs without one (see sendViaResend's stub below).
+const resend = env.RESEND_API_KEY ? new Resend(env.RESEND_API_KEY) : null;
+
+const sendViaResend = async ({ to, subject, html }) => {
+  if (!resend) {
+    if (env.NODE_ENV === "production") {
+      throw new Error("RESEND_API_KEY is not set - cannot send email.");
+    }
+    console.log(`[MAIL] RESEND_API_KEY not set - skipped sending "${subject}" to ${to}`);
+    return { stubbed: true, messageId: null };
+  }
+
+  const { data, error } = await resend.emails.send({
+    from: env.EMAIL_FROM,
+    to: Array.isArray(to) ? to : [to],
     subject,
+    html,
   });
 
-  const response = await fetch(`${env.FORCEHEAD_URL}/send/mail`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": process.env.EMAIL_RELAY_API_KEY,
-    },
-    body: JSON.stringify({
-      EMAIL_HOST: env.EMAIL_HOST,
-      EMAIL_PORT: env.EMAIL_PORT,
-      EMAIL_SECURE: env.EMAIL_SECURE,
-      EMAIL_SENDEREMAIL: env.EMAIL_SENDEREMAIL,
-      EMAIL_SENDERPASS: env.EMAIL_SENDERPASS,
+  // The SDK reports failures in `error` instead of throwing; throw here so
+  // callers' try/catch blocks see the failure.
+  if (error) {
+    console.error("Resend failed to send email:", { to, subject, error });
+    throw new Error(`Email send failed: ${error.message || error.name}`);
+  }
 
-      mailinfo: {
-        from: "info@aakrin.com",
-        to,
-        subject,
-        html,
-      },
-    }),
-  });
-
-  const data = await response.json();
-
-  console.log(data);
-
-  return {
-    stubbed: false,
-    messageId: data.messageId,
-  };
+  return { stubbed: false, messageId: data?.id };
 };
 
 const otpEmailTemplates = {
@@ -151,7 +145,7 @@ const sendMail = async ({ to, subject, html, logLabel }) => {
     console.log(`\n[MAIL] To: ${to} | ${logLabel || subject}\n`);
   }
 
-  return sendViaForcehead({
+  return sendViaResend({
     to,
     subject,
     html,

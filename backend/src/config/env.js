@@ -4,7 +4,6 @@ const env = {
   NODE_ENV: process.env.NODE_ENV || "development",
   PORT: Number(process.env.PORT) || 5000,
   CLIENT_URL: process.env.CLIENT_URL || "http://localhost:5173",
-  FORCEHEAD_URL: process.env.FORCEHEAD_URL,
 
   DATABASE_URL: process.env.DATABASE_URL,
 
@@ -25,11 +24,12 @@ const env = {
     process.env.EMPLOYEE_EMAIL_DOMAIN || "aakrin.com"
   ).toLowerCase(),
 
-  EMAIL_SENDEREMAIL: process.env.EMAIL_SENDEREMAIL,
-  EMAIL_SENDERPASS: process.env.EMAIL_SENDERPASS,
-  EMAIL_HOST: process.env.EMAIL_HOST,
-  EMAIL_PORT: process.env.EMAIL_PORT,
-  EMAIL_SECURE: process.env.EMAIL_SECURE,
+  RESEND_API_KEY: process.env.RESEND_API_KEY,
+  // Until aakrin.com is verified in Resend, only onboarding@resend.dev works
+  // as the sender (and only to the Resend account's own email). After
+  // verifying, set EMAIL_FROM="Employee Portal <info@aakrin.com>".
+  EMAIL_FROM:
+    process.env.EMAIL_FROM || "Employee Portal <onboarding@resend.dev>",
 
   AWS_REGION: process.env.AWS_REGION,
   AWS_ACCESS_KEY_ID: process.env.AWS_ACCESS_KEY_ID,
